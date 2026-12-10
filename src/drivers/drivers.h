@@ -198,4 +198,5 @@ void PollGenericHid(PollContext &ctx);
 void PollBluetooth(PollContext &ctx);
 void PollXInput(PollContext &ctx);
 DWORD LastGamepadActivityTick();  // last XInput state change, for idle detection
+DWORD LastGameInputActivityTick();  // local GameInput experiment
 void PollMaono(PollContext &ctx);

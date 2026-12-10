@@ -2277,12 +2277,13 @@ void TracePoll(const std::vector<DeviceStatus>& v) {
 constexpr DWORD IDLE_SKIP_MS = 30 * 1000;
 static bool g_idleAwarePolling = true;
 
-// Gamepad activity does not update GetLastInputInfo(), so include XInput state changes.
+// Gamepad activity does not update GetLastInputInfo(), so include controller state changes.
 DWORD SessionIdleMs() {
     LASTINPUTINFO lii = { sizeof(lii) };
     DWORD last = GetLastInputInfo(&lii) ? lii.dwTime : 0;
-    const DWORD pad = LastGamepadActivityTick();
-    if (pad && (!last || (LONG)(pad - last) > 0)) last = pad;
+    const DWORD sources[] = { LastGamepadActivityTick(), LastGameInputActivityTick() };
+    for (DWORD tick : sources)
+        if (tick && (!last || (LONG)(tick - last) > 0)) last = tick;
     return last ? GetTickCount() - last : 0;
 }
 

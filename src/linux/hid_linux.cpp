@@ -269,6 +269,17 @@ int HidDev::Read(std::vector<BYTE>& buf, int timeoutMs) {
     return (int)buf.size();
 }
 
+// hidraw queues input reports while the device is open, so a reply that arrives right after the
+// write is not lost: write first, then read.
+int HidDev::WriteAndRead(const std::vector<BYTE>& data, std::vector<BYTE>& buf, int timeoutMs,
+                         bool* writeSucceeded) {
+    if (writeSucceeded) *writeSucceeded = false;
+    if (!ok() || !c_.inLen() || !c_.outLen() || data.empty() || timeoutMs <= 0) return -1;
+    if (!Write(data, timeoutMs)) return -1;
+    if (writeSucceeded) *writeSucceeded = true;
+    return Read(buf, timeoutMs);
+}
+
 int HidDev::SetOutputAndRead(const std::vector<BYTE>& data, std::vector<BYTE>& buf, int timeoutMs) {
     if (!ok() || !c_.inLen() || !c_.outLen() || data.empty()) return -1;
     std::vector<BYTE> out(c_.outLen(), 0);
@@ -298,10 +309,6 @@ bool HidDev::GetFeature(BYTE reportId, std::vector<BYTE>& out) {
     out[0] = reportId;
     return ioctl(fd_, HIDIOCGFEATURE(out.size()), out.data()) >= 0;
 }
-
-// hidraw exposes no equivalent of HidD_GetInputReport: an input report cannot be fetched on
-// demand through the control pipe. Drivers that depend on it simply take their other path.
-bool HidDev::GetInputReport(BYTE, std::vector<BYTE>&) { return false; }
 
 bool HidDev::GetFeatureByte(BYTE reportId, BYTE& value) {
     if (!ok() || !reportId || c_.featLen() < 2) return false;
